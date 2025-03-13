@@ -24,3 +24,6 @@ jobs:
 
       - name: Build Javadoc
         run: mvn javadoc:javadoc
+        
+      - name: Run tests
+        run: mvn test
