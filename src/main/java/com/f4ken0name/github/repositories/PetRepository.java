@@ -19,7 +19,7 @@ public interface PetRepository extends PagingAndSortingRepository<Pet, Long> {
 
     Page<Pet> findByBirthdayBetween(Date startDate, Date endDate, Pageable pageable);
 
-    Page<Pet> findByOwner(Long ownerId, Pageable pageable);
+    Page<Pet> findByOwnerId(Long ownerId, Pageable pageable);
 
     Page<Pet> findByColor(PetsColor color, Pageable pageable);
 
