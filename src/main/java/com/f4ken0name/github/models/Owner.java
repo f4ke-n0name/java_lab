@@ -8,6 +8,7 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -26,12 +27,6 @@ public class Owner {
 
     @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL)
     private List<Pet> pets = new ArrayList<Pet>();
-
-    public Owner(Long id, String name, Date birthday) {
-        this.id = id;
-        this.name = name;
-        this.birthday = birthday;
-    }
 
     public Owner() {
     }

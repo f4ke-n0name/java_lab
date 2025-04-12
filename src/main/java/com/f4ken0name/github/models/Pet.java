@@ -39,15 +39,6 @@ public class Pet {
             inverseJoinColumns = @JoinColumn(name = "friend_id")
     )
     private Set<Pet> friends = new HashSet<>();
-
-    public Pet(Long id, String name, Date birthday, PetsColor color, Owner owner) {
-        this.id = id;
-        this.name = name;
-        this.birthday = birthday;
-        this.color = color;
-        this.owner = owner;
-    }
-
     public Pet() {
     }
 }

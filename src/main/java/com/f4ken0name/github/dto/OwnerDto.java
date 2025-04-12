@@ -1,6 +1,7 @@
 package com.f4ken0name.github.dto;
 
 import java.util.Date;
+import java.util.List;
 
-public record OwnerDto(Long id, String name, Date birthday) {
+public record OwnerDto(Long id, String name, Date birthday, List<PetDto> pets) {
 }
