@@ -38,7 +38,7 @@ public interface PetRepository extends PagingAndSortingRepository<Pet, Long>, Cr
     @Query(value = "DELETE FROM pet_friends WHERE pet_id = :petId AND friend_id = :friendId", nativeQuery = true)
     void removeFriend(@Param("petId") Long petId, @Param("friendId") Long friendId);
 
-    @Query("SELECT pet FROM Pet pet JOIN pet.friends friend WHERE friend.id IN :friendId")
+    @Query("SELECT pet FROM Pet pet JOIN pet.friends friend WHERE friend.id IN :friendIds")
     Page<Pet> findByFriends(@Param("friendIds") List<Long> friendIds, Pageable pageable);
 
     @Query("SELECT pet FROM Pet pet ORDER BY pet.name ASC")
