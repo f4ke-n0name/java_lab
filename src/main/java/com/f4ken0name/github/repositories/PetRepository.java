@@ -5,10 +5,9 @@ import com.f4ken0name.github.models.Pet;
 import com.f4ken0name.github.utils.PetsColor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.CrudRepository;
-import org.springframework.data.repository.PagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -16,22 +15,31 @@ import java.util.Date;
 import java.util.List;
 
 @Repository
-public interface PetRepository extends PagingAndSortingRepository<Pet, Long>, CrudRepository<Pet, Long> {
-    @Query("SELECT pet FROM Pet pet WHERE (:name IS NULL OR LOWER(pet.name) LIKE %:name%)")
+public interface PetRepository extends JpaRepository<Pet, Long> {
+
+    @Query("SELECT pet FROM Pet pet WHERE (:name IS NULL OR TRIM(:name) = '' OR LOWER(pet.name) LIKE %:name%)")
     Page<Pet> findByNameContaining(@Param("name") String name, Pageable pageable);
 
-    @Query("SELECT pet FROM Pet pet WHERE pet.birthday BETWEEN :startDate AND :endDate")
-    Page<Pet> findByBirthdayBetween(Date startDate, Date endDate, Pageable pageable);
+    @Query("SELECT pet FROM Pet pet WHERE " +
+            "(:startDate IS NULL OR :endDate IS NULL OR " +
+            "(:startDate <= :endDate AND pet.birthday BETWEEN :startDate AND :endDate))")
+    Page<Pet> findByBirthdayBetween(
+            @Param("startDate") Date startDate,
+            @Param("endDate") Date endDate,
+            Pageable pageable);
 
-    @Query("SELECT pet FROM Pet pet WHERE pet.owner.id = :ownerId")
-    Page<PetDto> findByOwnerId(Long ownerId, Pageable pageable);
+    @Query("SELECT pet FROM Pet pet WHERE " +
+            "(:ownerId IS NULL OR :ownerId >= 0 AND pet.owner.id = :ownerId)")
+    Page<PetDto> findByOwnerId(@Param("ownerId") Long ownerId, Pageable pageable);
 
     Page<PetDto> findByColor(PetsColor color, Pageable pageable);
 
     Page<PetDto> findByBreed(String breed, Pageable pageable);
 
     @Modifying
-    @Query(value = "INSERT INTO pet_friends (pet_id, friend_id) VALUES (:petId, :friendId)", nativeQuery = true)
+    @Query(value = "INSERT INTO pet_friends (pet_id, friend_id) " +
+            "SELECT :petId, :friendId " +
+            "WHERE :petId <> :friendId", nativeQuery = true)
     void addFriend(@Param("petId") Long petId, @Param("friendId") Long friendId);
 
     @Modifying
@@ -46,11 +54,13 @@ public interface PetRepository extends PagingAndSortingRepository<Pet, Long>, Cr
 
     @Query("SELECT pet FROM Pet pet ORDER BY pet.birthday DESC")
     Page<Pet> findAllSortedByBirthday(Pageable pageable);
-    @Query("SELECT pet FROM Pet pet WHERE (:name IS NULL OR LOWER(pet.name) LIKE %:name%) " +
+
+    @Query("SELECT pet FROM Pet pet WHERE " +
+            "(:name IS NULL OR TRIM(:name) = '' OR LOWER(pet.name) LIKE %:name%) " +
             "AND (:colors IS NULL OR pet.color IN :colors) " +
             "AND (:breeds IS NULL OR pet.breed IN :breeds) " +
-            "AND (:startDate IS NULL OR pet.birthday >= :startDate) " +
-            "AND (:endDate IS NULL OR pet.birthday <= :endDate)")
+            "AND (:startDate IS NULL OR :endDate IS NULL OR " +
+            "(:startDate <= :endDate AND pet.birthday BETWEEN :startDate AND :endDate))")
     Page<Pet> findWithFilters(
             @Param("name") String name,
             @Param("colors") List<PetsColor> colors,

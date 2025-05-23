@@ -2,22 +2,29 @@ package com.f4ken0name.github.models;
 
 
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.UUID;
 
 @Getter
 @Setter
 @Entity
+@Builder
 @Table(name = "owner")
+@AllArgsConstructor
 public class Owner {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Setter
+    @OneToOne(mappedBy = "owner", cascade = CascadeType.ALL)
+    private User user;
 
     @Column
     private String name;
@@ -30,4 +37,5 @@ public class Owner {
 
     public Owner() {
     }
+
 }

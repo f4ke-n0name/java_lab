@@ -1,17 +1,21 @@
 package com.f4ken0name.github.services;
 
 import com.f4ken0name.github.dto.OwnerDto;
+import com.f4ken0name.github.dto.OwnerDtoPut;
 import com.f4ken0name.github.dto.PetDto;
+import com.f4ken0name.github.exceptions.OwnerNotFoundException;
 import com.f4ken0name.github.models.Owner;
 import com.f4ken0name.github.models.Pet;
 import com.f4ken0name.github.repositories.OwnerRepository;
+import com.f4ken0name.github.repositories.PetRepository;
 import lombok.Setter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.expression.ExpressionException;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,8 +23,8 @@ import java.util.stream.Collectors;
 @Service
 @Setter
 public class OwnerService {
-    @Autowired
     private OwnerRepository ownerRepository;
+    private PetRepository petRepository;
 
     private OwnerDto toDto(Owner owner) {
         List<PetDto> petDto = owner.getPets().stream()
@@ -48,32 +52,45 @@ public class OwnerService {
         this.ownerRepository = ownerRepository;
     }
 
-    public OwnerDto addOwner(OwnerDto ownerDto) {
+    public OwnerDto addOwner(OwnerDtoPut ownerDto) {
         Owner owner = new Owner();
         owner.setName(ownerDto.name());
         owner.setBirthday(ownerDto.birthday());
-        if (ownerDto.pets() != null) {
-            owner.setPets(ownerDto.pets().stream()
-                    .map(this::toEntity)
-                    .peek(pet -> pet.setOwner(owner))
-                    .toList());
+
+        if (ownerDto.pets() != null && !ownerDto.pets().isEmpty()) {
+            List<Pet> pets = new ArrayList<>();
+            petRepository.findAllById(ownerDto.pets()).forEach(pets::add);
+            if (pets.size() != ownerDto.pets().size()) {
+                throw new IllegalArgumentException("Some pets not found");
+            }
+
+            pets.forEach(pet -> pet.setOwner(owner));
+            owner.setPets(pets);
         }
+
         Owner savedOwner = ownerRepository.save(owner);
         return toDto(savedOwner);
     }
 
-    public OwnerDto updateOwner(Long id, OwnerDto updatedOwnerDto) {
-        Owner owner = ownerRepository.findById(id)
-                .orElseThrow(() -> new ExpressionException("Owner not found with ID: " + id));
-
+    public OwnerDto updateOwner(OwnerDtoPut updatedOwnerDto) {
+        Owner owner = ownerRepository.findById(updatedOwnerDto.id())
+                .orElseThrow(() -> new OwnerNotFoundException(updatedOwnerDto.id()));
         owner.setName(updatedOwnerDto.name());
         owner.setBirthday(updatedOwnerDto.birthday());
         if (updatedOwnerDto.pets() != null) {
-            owner.getPets().clear();
-            owner.setPets(updatedOwnerDto.pets().stream()
-                    .map(this::toEntity)
-                    .peek(pet -> pet.setOwner(owner))
-                    .toList());
+            List<Pet> existingPets = new ArrayList<>();
+            petRepository.findAllById(updatedOwnerDto.pets()).forEach(existingPets::add);
+            if (existingPets.size() != updatedOwnerDto.pets().size()) {
+                List<Long> foundIds = existingPets.stream().map(Pet::getId).toList();
+                List<Long> notFoundIds = updatedOwnerDto.pets().stream()
+                        .filter(id -> !foundIds.contains(id))
+                        .toList();
+            }
+            existingPets.forEach(pet -> pet.setOwner(owner));
+            owner.setPets(existingPets);
+        } else {
+            owner.getPets().forEach(pet -> pet.setOwner(null));
+            owner.setPets(Collections.emptyList());
         }
         Owner updatedOwner = ownerRepository.save(owner);
         return toDto(updatedOwner);
@@ -81,7 +98,7 @@ public class OwnerService {
 
     public void deleteOwner(Long id) {
         Owner owner = ownerRepository.findById(id)
-                .orElseThrow(() -> new ExpressionException("Owner not found with ID: " + id));
+                .orElseThrow(() -> new OwnerNotFoundException("Owner not found with ID: " + id));
         ownerRepository.delete(owner);
     }
 
@@ -95,7 +112,7 @@ public class OwnerService {
 
     public OwnerDto searchById(Long id) {
         Owner owner = ownerRepository.findById(id)
-                .orElseThrow(() -> new ExpressionException("Owner not found with ID: " + id));
+                .orElseThrow(() -> new OwnerNotFoundException("Owner not found with ID: " + id));
         return toDto(owner);
     }
 

@@ -1,13 +1,15 @@
 package com.f4ken0name.github.services;
 
 import com.f4ken0name.github.dto.PetDto;
+import com.f4ken0name.github.exceptions.PetFriendshipException;
+import com.f4ken0name.github.exceptions.PetNotFoundException;
 import com.f4ken0name.github.models.Owner;
 import com.f4ken0name.github.models.Pet;
 import com.f4ken0name.github.repositories.OwnerRepository;
 import com.f4ken0name.github.repositories.PetRepository;
 import com.f4ken0name.github.utils.PetsColor;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -17,11 +19,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@RequiredArgsConstructor
 public class PetService {
-    @Autowired
-    private PetRepository petRepository;
-    @Autowired
-    private OwnerRepository ownerRepository;
+    private final PetRepository petRepository;
+    private final OwnerRepository ownerRepository;
 
     private PetDto toDto(Pet pet) {
         return new PetDto(
@@ -37,64 +38,59 @@ public class PetService {
         );
     }
 
-    public PetDto addPet(PetDto petDto) {
+    public PetDto addPet(PetDto petDto, Long ownerId) {
         Pet pet = new Pet();
         pet.setName(petDto.name());
         pet.setBirthday(petDto.birthday());
         pet.setBreed(petDto.breed());
         pet.setColor(petDto.color());
-        if (petDto.owner_id() != null) {
-            Owner owner = ownerRepository.findById(petDto.owner_id())
-                    .orElseThrow(() -> new EntityNotFoundException("Owner not found with ID: " + petDto.owner_id()));
-            pet.setOwner(owner);
-        }
+
+        Owner owner = ownerRepository.findById(ownerId)
+                .orElseThrow(() -> new PetNotFoundException("Owner not found with ID: " + ownerId));
+        pet.setOwner(owner);
+
         if (petDto.friendsIds() != null && !petDto.friendsIds().isEmpty()) {
             pet.getFriends().addAll(
                     petDto.friendsIds().stream()
                             .map(id -> petRepository.findById(id)
-                                    .orElseThrow(() -> new EntityNotFoundException("Friend not found with ID: " + id)))
+                                    .orElseThrow(() -> new PetNotFoundException("Friend not found with ID: " + id)))
                             .collect(Collectors.toSet())
             );
         }
-        Pet savedPet = petRepository.save(pet);
-        return toDto(savedPet);
+        return toDto(petRepository.save(pet));
     }
 
-    public PetDto updatePet(Long id, PetDto petDto) {
+    public PetDto updatePet(Long id, PetDto petDto, Long ownerId) {
         Pet pet = petRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Pet not found with ID: " + id));
+                .orElseThrow(() -> new PetNotFoundException("Pet not found with ID: " + id));
+
         pet.setName(petDto.name());
         pet.setBirthday(petDto.birthday());
         pet.setBreed(petDto.breed());
         pet.setColor(petDto.color());
 
-        if (petDto.owner_id() != null) {
-            Owner owner = ownerRepository.findById(petDto.owner_id())
-                    .orElseThrow(() -> new EntityNotFoundException("Owner not found with ID: " + petDto.owner_id()));
-            pet.setOwner(owner);
-        } else {
-            pet.setOwner(null);
-        }
+        Owner owner = ownerRepository.findById(ownerId)
+                .orElseThrow(() -> new PetNotFoundException("Owner not found with ID: " + ownerId));
+        pet.setOwner(owner);
+
         if (petDto.friendsIds() != null) {
             pet.getFriends().clear();
             pet.getFriends().addAll(
                     petDto.friendsIds().stream()
                             .map(friendId -> petRepository.findById(friendId)
-                                    .orElseThrow(() -> new EntityNotFoundException("Friend not found with ID: " + friendId)))
+                                    .orElseThrow(() -> new PetNotFoundException("Friend not found with ID: " + friendId)))
                             .collect(Collectors.toSet())
             );
         }
 
-        Pet updatedPet = petRepository.save(pet);
-        return toDto(updatedPet);
+        return toDto(petRepository.save(pet));
     }
-
     public void deletePet(Long id) {
         Pet pet = petRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Pet not found with ID: " + id));
+                .orElseThrow(() -> new PetNotFoundException("Pet not found with ID: " + id));
 
         if (!pet.getFriends().isEmpty()) {
-            throw new IllegalStateException("Cannot delete pet with friends. Remove friends first.");
+            throw new PetFriendshipException("Cannot delete pet with friends. Remove friends first.");
         }
         petRepository.delete(pet);
     }
@@ -102,7 +98,7 @@ public class PetService {
         if (petRepository.findById(petId).isPresent()) {
             petRepository.addFriend(petId, friendId);
         } else {
-            throw new EntityNotFoundException("Pet not found with ID: " + petId);
+            throw new PetNotFoundException("Pet not found with ID: " + petId);
         }
     }
     public void removeFriend(Long petId, Long friendId) {
