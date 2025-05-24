@@ -229,7 +229,7 @@ public class PetMessagingService {
         );
 
         CompletableFuture<Boolean> response = new CompletableFuture<>();
-        responseHandler.registerCallback(correlationId, response, 3000);
+        responseHandler.registerCallback(correlationId, response);
 
         try {
             kafkaTemplate.send("pets-requests", request);
