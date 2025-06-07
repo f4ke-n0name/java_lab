@@ -1,11 +1,11 @@
 package com.f4ken0name.github.petservice.services;
 
-import com.f4ken0name.github.petservice.dto.PetDto;
+import com.f4ken0name.PetDto;
 import com.f4ken0name.github.petservice.exceptions.PetNotFoundException;
 import com.f4ken0name.github.petservice.exceptions.PetFriendshipException;
 import com.f4ken0name.github.petservice.models.Pet;
 import com.f4ken0name.github.petservice.repositories.PetRepository;
-import com.f4ken0name.github.petservice.utils.PetsColor;
+import com.f4ken0name.PetsColor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -47,8 +47,8 @@ public class PetService {
             validateFriendsExist(petDto.friendsIds());
             pet.setFriendIds(petDto.friendsIds());
         }
-
-        return convertToDto(petRepository.save(pet));
+        Pet savedPet = petRepository.save(pet);
+        return convertToDto(savedPet);
     }
 
     @Transactional
@@ -66,7 +66,8 @@ public class PetService {
             pet.setFriendIds(petDto.friendsIds());
         }
 
-        return convertToDto(petRepository.save(pet));
+        Pet updatedPet = petRepository.save(pet);
+        return convertToDto(updatedPet);
     }
 
     @Transactional
@@ -171,7 +172,9 @@ public class PetService {
                 .map(this::convertToDto);
     }
 
-
+    public boolean checkOwnership(Long petId, Long ownerId) {
+        return petRepository.findByIdAndOwnerId(petId, ownerId).isPresent();
+    }
 
     private void validateFriendsExist(Set<Long> friendIds) {
         if (friendIds != null) {
@@ -183,5 +186,10 @@ public class PetService {
                 throw new PetNotFoundException("Friends not found with IDs: " + missingFriends);
             }
         }
+    }
+    public List<PetDto> getAllPets() {
+        return petRepository.findAll().stream()
+                .map(this::convertToDto)
+                .toList();
     }
 }

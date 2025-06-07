@@ -1,4 +1,4 @@
-package com.f4ken0name.github.webgateway.dto;
+package com.f4ken0name;
 
 import java.util.Date;
 import java.util.List;

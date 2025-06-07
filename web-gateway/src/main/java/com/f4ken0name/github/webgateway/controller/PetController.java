@@ -1,10 +1,7 @@
 package com.f4ken0name.github.webgateway.controller;
 
-import com.f4ken0name.github.webgateway.dto.OwnerDtoPut;
 import com.f4ken0name.github.webgateway.dto.PetDto;
-import com.f4ken0name.github.webgateway.models.User;
 import com.f4ken0name.github.webgateway.services.PetMessagingService;
-import com.f4ken0name.github.webgateway.services.PetSecurityService;
 import com.f4ken0name.github.webgateway.utils.PetsColor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -13,7 +10,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
@@ -24,7 +20,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PetController {
     private final PetMessagingService petMessagingService;
-    private final PetSecurityService petSecurityService;
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
     @GetMapping
@@ -96,17 +91,6 @@ public class PetController {
         petMessagingService.sendRemoveFriendRequest(id, friendId);
         return ResponseEntity.noContent().build();
     }
-
-    @PreAuthorize("@petSecurityService.isOwner(#id, #userId) or hasRole('ROLE_ADMIN')")
-    @PutMapping("/{id}/update_friends")
-    public ResponseEntity<Void> updateFriends(
-            @PathVariable long id,
-            @RequestBody List<Long> friendIds,
-            @RequestAttribute Long userId) {
-        petMessagingService.sendUpdateFriendsRequest(id, friendIds);
-        return ResponseEntity.noContent().build();
-    }
-
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
     @GetMapping("/search_by_name")
     public ResponseEntity<Page<PetDto>> searchByName(

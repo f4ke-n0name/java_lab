@@ -46,22 +46,18 @@ public class OwnerService {
         owner.setName(updatedOwnerDto.name());
         owner.setBirthday(updatedOwnerDto.birthday());
         owner.setPetIds(updatedOwnerDto.pets());
-
         Owner updatedOwner = ownerRepository.save(owner);
         return toDto(updatedOwner);
     }
-
     @Transactional
     public void deleteOwner(Long id) {
         Owner owner = ownerRepository.findById(id)
                 .orElseThrow(() -> new OwnerNotFoundException("Owner not found with ID: " + id));
         ownerRepository.delete(owner);
     }
-
     public Page<OwnerDto> getAllOwners(Pageable pageable) {
         return ownerRepository.findAll(pageable).map(this::toDto);
     }
-
     public Page<OwnerDto> searchOwnerByName(String name, Pageable pageable) {
         return ownerRepository.findByNameContaining(name, pageable).map(this::toDto);
     }
@@ -71,21 +67,21 @@ public class OwnerService {
                 .orElseThrow(() -> new OwnerNotFoundException("Owner not found with ID: " + id));
         return toDto(owner);
     }
-
     public Page<OwnerDto> searchByBirthday(Date startDate, Date endDate, Pageable pageable) {
         return ownerRepository.findByBirthdayBetween(startDate, endDate, pageable).map(this::toDto);
     }
-
     public Page<OwnerDto> getAllSortedByName(Pageable pageable) {
         return ownerRepository.findAllSortedByName(pageable).map(this::toDto);
     }
-
     public Page<OwnerDto> getAllSortedByBirthday(Pageable pageable) {
         return ownerRepository.findAllSortedByBirthday(pageable).map(this::toDto);
     }
-
-
     public Page<OwnerDto> searchWithFilters(String name, Date startDate, Date endDate, Pageable pageable) {
         return ownerRepository.findWithFilters(name, startDate, endDate, pageable).map(this::toDto);
+    }
+    public List<OwnerDto> getAllOwners() {
+        return ownerRepository.findAll().stream()
+                .map(this::toDto)
+                .toList();
     }
 }

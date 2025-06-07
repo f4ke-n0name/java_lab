@@ -1,13 +1,12 @@
 package com.f4ken0name.github.petservice.repositories;
 
 
-import com.f4ken0name.github.petservice.dto.PetDto;
+import com.f4ken0name.PetDto;
 import com.f4ken0name.github.petservice.models.Pet;
-import com.f4ken0name.github.petservice.utils.PetsColor;
+import com.f4ken0name.PetsColor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;

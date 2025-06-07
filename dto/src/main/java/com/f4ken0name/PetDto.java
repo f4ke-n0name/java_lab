@@ -1,7 +1,5 @@
-package com.f4ken0name.github.petservice.dto;
+package com.f4ken0name;
 
-
-import com.f4ken0name.github.petservice.utils.PetsColor;
 
 import java.util.Date;
 import java.util.Set;

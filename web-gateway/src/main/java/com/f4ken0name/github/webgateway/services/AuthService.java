@@ -3,6 +3,7 @@ package com.f4ken0name.github.webgateway.services;
 import com.f4ken0name.github.webgateway.dto.AuthRequest;
 import com.f4ken0name.github.webgateway.dto.AuthResponse;
 import com.f4ken0name.github.webgateway.dto.RegisterRequest;
+import com.f4ken0name.github.webgateway.models.Role;
 import com.f4ken0name.github.webgateway.models.User;
 import com.f4ken0name.github.webgateway.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class AuthService {
         User user = User.builder()
                 .username(request.username())
                 .password(passwordEncoder.encode(request.password()))
-                .role(request.role())
+                .role(Role.ROLE_USER)
                 .build();
 
         userRepository.save(user);

@@ -1,6 +1,6 @@
 package com.f4ken0name.github.petservice.models;
 
-import com.f4ken0name.github.petservice.utils.PetsColor;
+import com.f4ken0name.PetsColor;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

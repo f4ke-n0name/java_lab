@@ -1,141 +1,53 @@
 package com.f4ken0name.github.webgateway.services;
 
-import com.f4ken0name.github.webgateway.dto.OwnerDto;
-import com.f4ken0name.github.webgateway.dto.OwnerDtoPut;
-import com.f4ken0name.github.webgateway.kafka.KafkaResponseHandler;
+import com.f4ken0name.OwnerDto;
+import com.f4ken0name.github.ownerservice.dto.SearchByBirthdayRequest;
+import com.f4ken0name.github.ownerservice.dto.SearchByNameRequest;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
+import java.util.List;
+
+import static com.f4ken0name.github.ownerservice.rabbitmq.RabbitMQConfig.*;
 
 @Service
 @RequiredArgsConstructor
 public class OwnerMessagingService {
-    private static final long RESPONSE_TIMEOUT = 5;
-    private static final TimeUnit TIMEOUT_UNIT = TimeUnit.SECONDS;
+    private final RabbitTemplate rabbitTemplate;
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
-    private final KafkaResponseHandler responseHandler;
-
-    public Page<OwnerDto> sendGetAllOwnersRequest(Pageable pageable) {
-        return sendOwnerRequest(
-                "getAll",
-                Map.of("page", pageable.getPageNumber(), "size", pageable.getPageSize()),
-                "owner-response-getAll",
-                Page.class
-        );
+    public OwnerDto save(OwnerDto ownerDto) {
+        return (OwnerDto) rabbitTemplate.convertSendAndReceive(OWNER_SAVE_QUEUE, ownerDto);
     }
 
-    public OwnerDto sendCreateOwnerRequest(OwnerDtoPut ownerDto) {
-        return sendOwnerRequest(
-                "create",
-                Map.of("data", ownerDto),
-                "owner-response-create",
-                OwnerDto.class
-        );
+    public OwnerDto update(OwnerDto ownerDto) {
+        return (OwnerDto) rabbitTemplate.convertSendAndReceive(OWNER_UPDATE_QUEUE, ownerDto);
     }
 
-    public OwnerDto sendGetOwnerByIdRequest(Long id) {
-        return sendOwnerRequest(
-                "getById",
-                Map.of("id", id),
-                "owner-response-getById",
-                OwnerDto.class
-        );
+    public OwnerDto getById(Long id) {
+        return (OwnerDto) rabbitTemplate.convertSendAndReceive(OWNER_GET_QUEUE, id);
     }
 
-    public OwnerDto sendUpdateOwnerRequest(OwnerDtoPut ownerDto) {
-        return sendOwnerRequest(
-                "update",
-                Map.of("data", ownerDto),
-                "owner-response-update",
-                OwnerDto.class
-        );
-    }
-
-    public void sendDeleteOwnerRequest(Long id) {
-        sendOwnerRequest(
-                "delete",
-                Map.of("id", id),
-                "owner-response-delete",
-                Void.class
-        );
-    }
-
-    public Page<OwnerDto> sendSearchByNameRequest(String name, Pageable pageable) {
-        return sendOwnerRequest(
-                "searchByName",
-                Map.of("name", name, "page", pageable.getPageNumber(), "size", pageable.getPageSize()),
-                "owner-response-searchByName",
-                Page.class
-        );
-    }
-
-    public Page<OwnerDto> sendSearchByBirthdayRequest(Date startDate, Date endDate, Pageable pageable) {
-        return sendOwnerRequest(
-                "searchByBirthday",
-                Map.of("startDate", startDate, "endDate", endDate, "page", pageable.getPageNumber(), "size", pageable.getPageSize()),
-                "owner-response-searchByBirthday",
-                Page.class
-        );
-    }
-
-    public Page<OwnerDto> sendGetAllSortedByNameRequest(Pageable pageable) {
-        return sendOwnerRequest(
-                "getAllSortedByName",
-                Map.of("page", pageable.getPageNumber(), "size", pageable.getPageSize()),
-                "owner-response-getAllSortedByName",
-                Page.class
-        );
-    }
-
-    public Page<OwnerDto> sendGetAllSortedByBirthdayRequest(Pageable pageable) {
-        return sendOwnerRequest(
-                "getAllSortedByBirthday",
-                Map.of("page", pageable.getPageNumber(), "size", pageable.getPageSize()),
-                "owner-response-getAllSortedByBirthday",
-                Page.class
-        );
-    }
-
-    public Page<OwnerDto> sendSearchWithFiltersRequest(String name, Date startDate, Date endDate, Pageable pageable) {
-        return sendOwnerRequest(
-                "searchWithFilters",
-                Map.of(
-                        "name", name,
-                        "startDate", startDate,
-                        "endDate", endDate,
-                        "page", pageable.getPageNumber(),
-                        "size", pageable.getPageSize()
-                ),
-                "owner-response-searchWithFilters",
-                Page.class
-        );
+    public void deleteById(Long id) {
+        rabbitTemplate.convertAndSend(OWNER_DELETE_QUEUE, id);
     }
 
     @SuppressWarnings("unchecked")
-    private <T> T sendOwnerRequest(String operation, Map<String, Object> data, String responseTopic, Class<T> responseType) {
-        Map<String, Object> request = Map.of(
-                "operation", operation,
-                "data", data,
-                "responseTopic", responseTopic
-        );
+    public List<OwnerDto> getAll() {
+        return (List<OwnerDto>) rabbitTemplate.convertSendAndReceive(OWNER_LIST_QUEUE, "");
+    }
 
-        CompletableFuture<T> response = new CompletableFuture<>();
-        responseHandler.registerCallback(responseTopic, response);
+    @SuppressWarnings("unchecked")
+    public List<OwnerDto> searchByName(String name) {
+        SearchByNameRequest request = new SearchByNameRequest(name);
+        return (List<OwnerDto>) rabbitTemplate.convertSendAndReceive(OWNER_SEARCH_NAME_QUEUE, request);
+    }
 
-        kafkaTemplate.send("owner-requests", request);
-
-        try {
-            return response.get(RESPONSE_TIMEOUT, TIMEOUT_UNIT);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to get response from owner-service", e);
-        }
+    @SuppressWarnings("unchecked")
+    public List<OwnerDto> searchByBirthday(Date start, Date end) {
+        SearchByBirthdayRequest request = new SearchByBirthdayRequest(start, end);
+        return (List<OwnerDto>) rabbitTemplate.convertSendAndReceive(OWNER_SEARCH_BIRTHDAY_QUEUE, request);
     }
 }

@@ -1,18 +1,17 @@
 package com.f4ken0name.github.webgateway.controller;
 
-import com.f4ken0name.github.webgateway.dto.OwnerDto;
-import com.f4ken0name.github.webgateway.dto.OwnerDtoPut;
+import com.f4ken0name.OwnerDto;
+import com.f4ken0name.OwnerDtoConverter;
+import com.f4ken0name.OwnerDtoPut;
 import com.f4ken0name.github.webgateway.services.OwnerMessagingService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Date;
+import java.util.List;
 
 @RestController
 @RequestMapping("/owners")
@@ -22,24 +21,22 @@ public class OwnerController {
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
     @GetMapping
-    public ResponseEntity<Page<OwnerDto>> getAllOwners(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(ownerMessagingService.sendGetAllOwnersRequest(pageable));
+    public ResponseEntity<List<OwnerDto>> getAllOwners() {
+        return ResponseEntity.ok(ownerMessagingService.getAll());
     }
 
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @PostMapping
-    public ResponseEntity<OwnerDto> addOwner(@RequestBody OwnerDtoPut ownerDto) {
-        OwnerDto createdOwner = ownerMessagingService.sendCreateOwnerRequest(ownerDto);
+    public ResponseEntity<OwnerDto> addOwner(@RequestBody OwnerDtoPut ownerDtoPut) {
+        OwnerDto dto = OwnerDtoConverter.fromPutToDto(ownerDtoPut);
+        OwnerDto createdOwner = ownerMessagingService.save(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdOwner);
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
     @GetMapping("/{id}")
     public ResponseEntity<OwnerDto> getOwnerById(@PathVariable Long id) {
-        return ResponseEntity.ok(ownerMessagingService.sendGetOwnerByIdRequest(id));
+        return ResponseEntity.ok(ownerMessagingService.getById(id));
     }
 
     @PreAuthorize("hasRole('ROLE_ADMIN')")
@@ -47,71 +44,29 @@ public class OwnerController {
     public ResponseEntity<OwnerDto> updateOwner(
             @PathVariable Long id,
             @RequestBody OwnerDtoPut updatedOwnerDto) {
-        OwnerDtoPut requestDto = new OwnerDtoPut(
-                id,
-                updatedOwnerDto.name(),
-                updatedOwnerDto.birthday(),
-                updatedOwnerDto.pets()
-        );
-
-        return ResponseEntity.ok(ownerMessagingService.sendUpdateOwnerRequest(requestDto));
+        OwnerDto dto = OwnerDtoConverter.fromPutToDto(updatedOwnerDto);
+        return ResponseEntity.ok(ownerMessagingService.update(dto));
     }
 
     @PreAuthorize("hasRole('ROLE_ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteOwner(@PathVariable Long id) {
-        ownerMessagingService.sendDeleteOwnerRequest(id);
+        ownerMessagingService.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
     @GetMapping("/search_by_name")
-    public ResponseEntity<Page<OwnerDto>> searchByName(
-            @RequestParam(name = "name") String name,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(ownerMessagingService.sendSearchByNameRequest(name, pageable));
+    public ResponseEntity<List<OwnerDto>> searchByName(@RequestParam(name = "name") String name) {
+        return ResponseEntity.ok(ownerMessagingService.searchByName(name));
     }
 
     @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
     @GetMapping("/birthday")
-    public ResponseEntity<Page<OwnerDto>> searchByBirthday(
-            @RequestParam(name = "startDate", required = false) Date startDate,
-            @RequestParam(name = "endDate", required = false) Date endDate,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(ownerMessagingService.sendSearchByBirthdayRequest(startDate, endDate, pageable));
+    public ResponseEntity<List<OwnerDto>> searchByBirthday(
+            @RequestParam(name = "startDate") Date startDate,
+            @RequestParam(name = "endDate") Date endDate) {
+        return ResponseEntity.ok(ownerMessagingService.searchByBirthday(startDate, endDate));
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
-    @GetMapping("/sorted_by_name")
-    public ResponseEntity<Page<OwnerDto>> getAllSortedByName(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(ownerMessagingService.sendGetAllSortedByNameRequest(pageable));
-    }
-
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
-    @GetMapping("/sorted_by_birthday")
-    public ResponseEntity<Page<OwnerDto>> getAllSortedByBirthday(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(ownerMessagingService.sendGetAllSortedByBirthdayRequest(pageable));
-    }
-
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_USER')")
-    @GetMapping("/search_with_filters")
-    public ResponseEntity<Page<OwnerDto>> searchWithFilters(
-            @RequestParam(name = "name", required = false) String name,
-            @RequestParam(name = "startDate", required = false) Date startDate,
-            @RequestParam(name = "endDate", required = false) Date endDate,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "5") int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(ownerMessagingService.sendSearchWithFiltersRequest(name, startDate, endDate, pageable));
-    }
 }
